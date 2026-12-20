@@ -481,11 +481,17 @@ Result encodeRaw(const char* source, const char* destination, const char* path,
  * fields describe the ORIGINAL (wrapped) packet and @ref PacketLite::gateway
  * / @ref PacketLite::viaThirdParty record that it was relayed and by whom.
  *
+ * A digipeater must decide on the OUTER path and re-transmit the envelope
+ * as received, so it passes @p unwrapThirdParty = false: the frame is then
+ * not unwrapped, @ref PacketLite::viaThirdParty stays false and
+ * @ref PacketLite::content starts with '}'.
+ *
  * @param raw  NUL-terminated frame to parse.
  * @param out  Structure that receives the parsed envelope (reset beforehand).
+ * @param unwrapThirdParty  Unwrap a third-party ('}') payload (default true).
  * @return true if at least the source/destination header could be parsed.
  */
-bool decode(const char* raw, PacketLite& out);
+bool decode(const char* raw, PacketLite& out, bool unwrapThirdParty = true);
 
 /**
  * @brief Extract the fields of a message payload previously classified by ::decode.

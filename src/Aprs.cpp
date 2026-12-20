@@ -1667,7 +1667,7 @@ bool parseEnvelope(const char* text, char* source, char* destination, char* path
 
 }  // namespace
 
-bool decode(const char* raw, PacketLite& out) {
+bool decode(const char* raw, PacketLite& out, bool unwrapThirdParty) {
     reset(out);
 
     if (raw == nullptr) {
@@ -1687,7 +1687,7 @@ bool decode(const char* raw, PacketLite& out) {
     // RF. Unwrap one level so the caller sees the original station's data.
     // The wrapped text is a suffix of out.raw, so the inner content pointer
     // stays valid in out — no second raw-sized buffer needed.
-    if (out.content[0] == '}') {
+    if (unwrapThirdParty && out.content[0] == '}') {
         // Save the OUTER source (the gateway's own callsign) before we
         // overwrite `out.source` with the wrapped station's callsign below —
         // once that happens there'd be no other way to recover who actually

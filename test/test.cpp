@@ -409,6 +409,18 @@ void testThirdPartyHeader() {
     aprs::decode("F4HVV-10>APRS,TCPIP*:}garbage-no-colon", lite);
     checkBool(!lite.viaThirdParty, "malformed wrapper: not flagged");
     checkStr(lite.source, "F4HVV-10", "malformed wrapper: outer source kept");
+
+    // A digipeater must decide on the OUTER path: with unwrapThirdParty=false
+    // the envelope is left alone.
+    aprs::PacketLite outer;
+    aprs::decode("IGATE>APRS,WIDE1-1:}F4X>APRS,TCPIP,IGATE*:>status", outer, false);
+    checkBool(!outer.viaThirdParty, "no unwrap: not flagged as third-party");
+    checkStr(outer.source, "IGATE", "no unwrap: outer source");
+    checkStr(outer.path, "WIDE1-1", "no unwrap: outer path");
+    checkBool(outer.content[0] == '}', "no unwrap: content starts with '}'");
+    aprs::decode("IGATE>APRS,WIDE1-1:}F4X>APRS,TCPIP,IGATE*:>status", outer);
+    checkBool(outer.viaThirdParty, "default still unwraps");
+    checkStr(outer.source, "F4X", "default: inner source");
 }
 
 void testPacketLiteCopySafety() {

@@ -107,7 +107,8 @@ static bool buildFrame(const aprs::PacketLite& p, char* out, size_t outSize) {
 // --- Core: handle one received frame ---------------------------------------
 static void onFrameReceived(const char* raw) {
   aprs::PacketLite pkt;
-  if (!aprs::decode(raw, pkt)) {
+  // false: decide on the OUTER path and relay third-party frames as received.
+  if (!aprs::decode(raw, pkt, false)) {
     return;  // not a valid frame
   }
 

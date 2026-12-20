@@ -7,6 +7,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `aprs::decode(raw, out, unwrapThirdParty = true)`: pass `false` to keep a
+  third-party (`}`) frame wrapped, so a digipeater can decide on the OUTER
+  path and relay the envelope as received (`AprsDigipeat` example updated).
 - `aprs::encodeWeather()`: positionless weather report (`_MMDDHHMM...`, APRS101
   ch.12) that carries no symbol, so it does not change the station icon.
   `Timestamp::month` added for it.
