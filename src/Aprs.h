@@ -48,8 +48,11 @@ constexpr size_t kPathLength = kCallsignLength * kMaxPath;
 constexpr size_t kMaxTelemetryAnalog = 5;
 /// Number of boolean (bit) telemetry channels defined by the APRS specification.
 constexpr size_t kMaxTelemetryBoolean = 8;
-/// Maximum length of a telemetry channel name.
-constexpr size_t kTelemetryNameLength = 8;
+/// Maximum length of a telemetry channel name. 13 names + "PARM." + commas must
+/// fit the 197-byte message limit: 13 * 12 + 17 = 173.
+constexpr size_t kTelemetryNameLength = 12;
+/// Maximum length of an object / item name (APRS101 ch.11 allows 9; kept at the historical 8).
+constexpr size_t kObjectNameLength = 8;
 /// Maximum length of a telemetry channel unit.
 constexpr size_t kTelemetryUnitLength = 8;
 /// Maximum length of a telemetry project name.
@@ -194,6 +197,7 @@ struct Timestamp {
     uint8_t hour = 0;
     uint8_t minute = 0;
     uint8_t second = 0;  ///< Seconds (HMS format only).
+    uint8_t month = 0;   ///< Month 1-12 (positionless weather report only).
 };
 
 /// Position report and movement vector.
@@ -228,7 +232,7 @@ struct Message {
 
 /// Object / item descriptor.
 struct ObjectItem {
-    char name[kTelemetryNameLength + 1]{};  ///< Object / item name.
+    char name[kObjectNameLength + 1]{};     ///< Object / item name.
     bool active = true;                     ///< Whether the object/item is live or killed.
     uint8_t utcHour = 0;                    ///< Used by ::encodeObjectItem (HMS timestamp).
     uint8_t utcMinute = 0;
@@ -334,6 +338,26 @@ struct PacketLite {
 Result encodePosition(const char* source, const char* destination, const char* path,
                       const Position& position, const Weather* weather, const Telemetry* telemetry,
                       const char* comment, char* out, size_t outSize, size_t* written = nullptr);
+
+/**
+ * Encode a positionless weather report (APRS101 ch.12): `_MMDDHHMMcSSSsSSSg...`.
+ * It carries no position nor symbol, so a receiver attaches the values to the
+ * station's last position without changing its icon.
+ *
+ * @param source       Source callsign.
+ * @param destination  Destination callsign.
+ * @param path         Digipeater path, or nullptr.
+ * @param weather      Weather values (the `useX` flags select the fields).
+ * @param timestamp    UTC month/day/hour/minute (see Timestamp::month); nullptr
+ *                     omits the stamp (not APRS101-compliant, decoders tolerate it).
+ * @param out          Destination buffer.
+ * @param outSize      Size of @p out in bytes (including room for the NUL).
+ * @param written      Optional; receives the number of characters written.
+ * @return Result::Ok on success, otherwise an error code.
+ */
+Result encodeWeather(const char* source, const char* destination, const char* path,
+                     const Weather& weather, const Timestamp* timestamp,
+                     char* out, size_t outSize, size_t* written = nullptr);
 
 /**
  * @brief Encode a text message, ACK or REJ (APRS101 ch.14).

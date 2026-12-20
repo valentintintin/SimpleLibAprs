@@ -610,6 +610,10 @@ void appendPositionCompressed(const Position& pos, const Weather* weather, Build
                 bFormatP(b, PSTR("/A=%06ld"), alt);
             }
         }
+    } else if (pos.altitudeFeet < 1) {
+        // log(altitude) is undefined at or below 0 ft: send course/speed in cs
+        // instead (blanks would be trimmed at the end of the frame).
+        appendCourseSpeedBytes(b, (uint32_t) pos.courseDeg, pos.speedKnots, NmeaSource::Rmc);
     } else {
         // Compressed altitude in the cs bytes (GGA source flags it).
         //
@@ -908,18 +912,35 @@ void appendTelemetry(const char* source, const Telemetry& t, PacketType type, Bu
         }
         case PacketType::TelemetryLabel:
             // Legacy per-field max lengths (APRS101 ch.13): analog 7,6,5,5,4; bits 5,4,3,3,3,2,2,2.
-            bFormatP(b, PSTR(":%-9s:PARM.%.7s,%.6s,%.5s,%.5s,%.4s,%.5s,%.4s,%.3s,%.3s,%.3s,%.2s,%.2s,%.2s"),
-                     source,
-                     t.analog[0].name, t.analog[1].name, t.analog[2].name, t.analog[3].name, t.analog[4].name,
-                     t.boolean[0].name, t.boolean[1].name, t.boolean[2].name, t.boolean[3].name,
-                     t.boolean[4].name, t.boolean[5].name, t.boolean[6].name, t.boolean[7].name);
+            // Non-legacy: no per-field limit (only the struct's own buffer size).
+            if (t.legacy) {
+                bFormatP(b, PSTR(":%-9s:PARM.%.7s,%.6s,%.5s,%.5s,%.4s,%.5s,%.4s,%.3s,%.3s,%.3s,%.2s,%.2s,%.2s"),
+                         source,
+                         t.analog[0].name, t.analog[1].name, t.analog[2].name, t.analog[3].name, t.analog[4].name,
+                         t.boolean[0].name, t.boolean[1].name, t.boolean[2].name, t.boolean[3].name,
+                         t.boolean[4].name, t.boolean[5].name, t.boolean[6].name, t.boolean[7].name);
+            } else {
+                bFormatP(b, PSTR(":%-9s:PARM.%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s"),
+                         source,
+                         t.analog[0].name, t.analog[1].name, t.analog[2].name, t.analog[3].name, t.analog[4].name,
+                         t.boolean[0].name, t.boolean[1].name, t.boolean[2].name, t.boolean[3].name,
+                         t.boolean[4].name, t.boolean[5].name, t.boolean[6].name, t.boolean[7].name);
+            }
             break;
         case PacketType::TelemetryUnit:
-            bFormatP(b, PSTR(":%-9s:UNIT.%.7s,%.6s,%.5s,%.5s,%.4s,%.5s,%.4s,%.3s,%.3s,%.3s,%.2s,%.2s,%.2s"),
-                     source,
-                     t.analog[0].unit, t.analog[1].unit, t.analog[2].unit, t.analog[3].unit, t.analog[4].unit,
-                     t.boolean[0].unit, t.boolean[1].unit, t.boolean[2].unit, t.boolean[3].unit,
-                     t.boolean[4].unit, t.boolean[5].unit, t.boolean[6].unit, t.boolean[7].unit);
+            if (t.legacy) {
+                bFormatP(b, PSTR(":%-9s:UNIT.%.7s,%.6s,%.5s,%.5s,%.4s,%.5s,%.4s,%.3s,%.3s,%.3s,%.2s,%.2s,%.2s"),
+                         source,
+                         t.analog[0].unit, t.analog[1].unit, t.analog[2].unit, t.analog[3].unit, t.analog[4].unit,
+                         t.boolean[0].unit, t.boolean[1].unit, t.boolean[2].unit, t.boolean[3].unit,
+                         t.boolean[4].unit, t.boolean[5].unit, t.boolean[6].unit, t.boolean[7].unit);
+            } else {
+                bFormatP(b, PSTR(":%-9s:UNIT.%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s"),
+                         source,
+                         t.analog[0].unit, t.analog[1].unit, t.analog[2].unit, t.analog[3].unit, t.analog[4].unit,
+                         t.boolean[0].unit, t.boolean[1].unit, t.boolean[2].unit, t.boolean[3].unit,
+                         t.boolean[4].unit, t.boolean[5].unit, t.boolean[6].unit, t.boolean[7].unit);
+            }
             break;
         case PacketType::TelemetryEquation:
             bFormatP(b, PSTR(":%-9s:EQNS."), source);
@@ -1311,6 +1332,38 @@ Result encodePosition(const char* source, const char* destination, const char* p
         }
     }
     appendComment(comment, b);
+
+    return endFrame(b, out, written);
+}
+
+Result encodeWeather(const char* source, const char* destination, const char* path,
+                     const Weather& weather, const Timestamp* timestamp,
+                     char* out, size_t outSize, size_t* written) {
+    Builder b;
+    const Result begin = beginFrame(b, source, destination, path, out, outSize, written);
+    if (begin != Result::Ok) {
+        return begin;
+    }
+
+    bAppendP(b, PSTR("_"));
+    if (timestamp != nullptr) {
+        bFormatP(b, PSTR("%02u%02u%02u%02u"), (unsigned) timestamp->month, (unsigned) timestamp->day,
+                 (unsigned) timestamp->hour, (unsigned) timestamp->minute);
+    }
+    // Unlike the compressed form, wind direction/speed are explicit fields here.
+    bAppendP(b, PSTR("c"));
+    if (weather.useWindDirection) {
+        bFormatP(b, PSTR("%03u"), (unsigned) weather.windDirectionDegrees);
+    } else {
+        bAppendP(b, PSTR("..."));
+    }
+    bAppendP(b, PSTR("s"));
+    if (weather.useWindSpeed) {
+        bFormatP(b, PSTR("%03u"), (unsigned) weather.windSpeedMph);
+    } else {
+        bAppendP(b, PSTR("..."));
+    }
+    appendWeather(weather, b);
 
     return endFrame(b, out, written);
 }

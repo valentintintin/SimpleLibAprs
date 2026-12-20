@@ -120,6 +120,43 @@ void testPositionWithAltitude() {
     checkContains(out, "/A=002722", "altitude rendered as /A=002722");
 }
 
+void testCompressedAltitudeZero() {
+    section("Compressed altitude <= 0 ft falls back to course/speed (no log of 0)");
+
+    aprs::Position position;
+    position.latitude = 49.5;
+    position.longitude = -72.75;
+    position.altitudeFeet = 0;
+    position.altitudeInComment = false;
+
+    char out[aprs::kMaxPacketLength + 1];
+    aprs::encodePosition("TEST", "APRS", nullptr, position, nullptr, nullptr, nullptr, out, sizeof out);
+    checkStr(out, "TEST>APRS:=/5L!!<*e7!!!Y", "cs bytes carry course/speed when altitude is 0");
+}
+
+void testPositionlessWeather() {
+    section("Positionless weather report encoding");
+
+    aprs::Weather w;
+    w.useWindDirection = true; w.windDirectionDegrees = 220;
+    w.useWindSpeed = true;     w.windSpeedMph = 4;
+    w.useGustSpeed = true;     w.gustSpeedMph = 12;
+    w.useTemperature = true;   w.temperatureFahrenheit = 68;
+    w.useRain24Hour = true;    w.rain24HourHundredthsOfAnInch = 5;
+    w.useHumidity = true;      w.humidity = 50;
+    w.usePressure = true;      w.pressure = 1013;
+    aprs::Timestamp ts;
+    ts.month = 12; ts.day = 20; ts.hour = 9; ts.minute = 5;
+
+    char out[aprs::kMaxPacketLength + 1];
+    aprs::encodeWeather("TEST", "APRS", nullptr, w, &ts, out, sizeof out);
+    checkStr(out, "TEST>APRS:_12200905c220s004g012t068r...p005P...h50b10130", "positionless weather frame");
+
+    aprs::Weather none;
+    aprs::encodeWeather("TEST", "APRS", nullptr, none, &ts, out, sizeof out);
+    checkStr(out, "TEST>APRS:_12200905c...s...g...t...r...p...P...h..b.....", "all fields absent");
+}
+
 void testWeather() {
     section("Compressed weather report (spec-compliant)");
 
@@ -198,6 +235,20 @@ void testTelemetry() {
 
     aprs::encodeTelemetryUnit("N0CALL-9", "APRS", nullptr, telemetry, out, sizeof out);
     checkContains(out, ":N0CALL-9 :UNIT.V,", "UNIT frame");
+
+    // PARM/UNIT per-field limits only apply in legacy mode.
+    std::strcpy(telemetry.analog[0].name, "LongerName12");
+    std::strcpy(telemetry.analog[0].unit, "LongUnit");
+    aprs::encodeTelemetryLabel("N0CALL-9", "APRS", nullptr, telemetry, out, sizeof out);
+    checkContains(out, ":PARM.LongerName12,", "PARM name not truncated (non-legacy)");
+    aprs::encodeTelemetryUnit("N0CALL-9", "APRS", nullptr, telemetry, out, sizeof out);
+    checkContains(out, ":UNIT.LongUnit,", "UNIT not truncated (non-legacy)");
+    telemetry.legacy = true;
+    aprs::encodeTelemetryLabel("N0CALL-9", "APRS", nullptr, telemetry, out, sizeof out);
+    checkContains(out, ":PARM.LongerN,", "PARM name truncated to 7 (legacy)");
+    aprs::encodeTelemetryUnit("N0CALL-9", "APRS", nullptr, telemetry, out, sizeof out);
+    checkContains(out, ":UNIT.LongUni,", "UNIT truncated to 7 (legacy)");
+    telemetry.legacy = false;
 
     std::strcpy(telemetry.projectName, "Demo");
     aprs::encodeTelemetryBitSense("N0CALL-9", "APRS", nullptr, telemetry, out, sizeof out);
@@ -925,6 +976,8 @@ int main() {
 
     testCompressedPosition();
     testPositionWithAltitude();
+    testCompressedAltitudeZero();
+    testPositionlessWeather();
     testWeather();
     testMessageAndAck();
     testTelemetry();

@@ -7,6 +7,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `aprs::encodeWeather()`: positionless weather report (`_MMDDHHMM...`, APRS101
+  ch.12) that carries no symbol, so it does not change the station icon.
+  `Timestamp::month` added for it.
 - Position ambiguity (`Position::ambiguity`, 0-4, APRS101 ch.6): blanks
   trailing minute digits on the uncompressed position format to signal
   reduced precision; detected automatically on decode.
@@ -62,8 +65,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   usage (`telemetry.boolean[i].value`, `.name`, ...) is unaffected; only code
   naming `TelemetryChannel` explicitly needs updating.
   `sizeof(Telemetry)`: 968 → 512 bytes; `sizeof(Packet)`: 1896 → 1440 bytes.
+- PARM/UNIT telemetry frames: the per-field APRS101 length limits (7/6/5/5/4,
+  5/4/3/3/3/2/2/2) now only apply when `Telemetry::legacy` is true.
+  `kTelemetryNameLength` 8 → 12 (13 names still fit the 197-byte limit);
+  `ObjectItem` gets its own `kObjectNameLength` (8, unchanged).
 
 ### Fixed
+- Compressed altitude (`altitudeInComment = false`) with an altitude below 1 ft
+  no longer computes `log()` of a non-positive value (undefined behaviour);
+  the `cs` bytes carry course/speed instead.
 - **Telemetry encoding no longer depends on `"%f"`.** Non-legacy analog
   values (`T#`) and EQNS equation coefficients used to be formatted via
   `snprintf(..., "%.3f"/"%.0f", value)`. AVR's default (non-float) `vfprintf`
