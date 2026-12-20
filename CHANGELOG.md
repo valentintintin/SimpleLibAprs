@@ -71,6 +71,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `ObjectItem` gets its own `kObjectNameLength` (8, unchanged).
 
 ### Fixed
+- `lastDigipeater()` returned the wrong station when hops follow the last
+  `*`: "F1AAA,F1BBB*,WIDE2-1" gave "F1AAA,F1BBB" / 1 instead of "F1BBB" / 2.
+  It now looks for the comma before the last `*`, not the last one overall.
 - `kAckMessageLength` is now 5 (APRS101 ch.14: message numbers are 1 to 5
   characters). With 4, a message "{12345" was acknowledged as "ack1234", so
   the sender never recognised its number and retransmitted.

@@ -2671,8 +2671,15 @@ uint8_t lastDigipeater(const char* path, char* out, size_t outSize) {
         return 0;  // No hop has been used yet — nothing has relayed this frame.
     }
 
-    const char* lastComma = strrchr(path, ',');
-    if (lastComma != nullptr && lastComma < lastStar) {
+    // Last comma BEFORE the star: later hops (e.g. ",WIDE2-1") must not count.
+    const char* lastComma = nullptr;
+    for (const char* p = lastStar; p > path; --p) {
+        if (p[-1] == ',') {
+            lastComma = p - 1;
+            break;
+        }
+    }
+    if (lastComma != nullptr) {
         // There's at least one earlier hop before the used one: the
         // callsign we want sits strictly between that last comma and the
         // star (e.g. in "F4ABC-1,F4XYZ-2*", between the comma and the '*').

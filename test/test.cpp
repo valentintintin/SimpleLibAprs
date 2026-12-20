@@ -968,6 +968,9 @@ void testLastHeard() {
         {"F4HVV-9*,F4HVV-10", "F4HVV-9", 1},
         {"F4HVV-9,F4HVV-10*", "F4HVV-10", 2},
         {"F4HVV-9,F4HVV-10,F4HVV-11*", "F4HVV-11", 3},
+        {"F1AAA,F1BBB*,WIDE2-1", "F1BBB", 2},  // comma AFTER the star must be ignored
+        {"F1AAA*,WIDE2-1", "F1AAA", 1},
+        {"F1AAA,F1BBB*", "F1BBB", 2},
     };
 
     char last[aprs::kCallsignLength + 1];
