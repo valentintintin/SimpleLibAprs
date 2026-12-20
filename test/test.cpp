@@ -957,6 +957,13 @@ void testDigipeaterSpec() {
     aprs::canBeDigipeated(path, sizeof path, "WB2OSZ", hop);
     checkStr(path, "WB2OSZ*,HOP7-6", "generic HOP7-7 -> WB2OSZ*,HOP7-6");
 
+    // Rewritten path longer than kPathLength: refuse and leave path intact.
+    const char* longPath = "WIDE2-2,AAAAAAAAAAA,BBBBBBBBBBB,CCCCCCCCCCC,DDDDDDDDDDD,EEEEEEEEEEE,FFFFFFFFFFF";
+    std::strcpy(path, longPath);
+    relayed = aprs::canBeDigipeated(path, sizeof path, "F4HVV-9XXXX");
+    checkBool(!relayed, "overflowing rewritten path is not relayed");
+    checkStr(path, longPath, "path unchanged on overflow");
+
     // A HOP path is NOT matched by the default (WIDE-only) configuration.
     std::strcpy(path, "HOP7-7");
     relayed = aprs::canBeDigipeated(path, sizeof path, "WB2OSZ");

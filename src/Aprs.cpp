@@ -2634,6 +2634,10 @@ bool canBeDigipeated(char* path, size_t pathSize, const char* myCall,
         bAppend(b, addrs[i].text);
     }
 
+    if (b.overflow) {
+        return false;  // Rewritten path was truncated: leave `path` intact.
+    }
+
     copyN(path, buffer, pathSize - 1, pathSize);
     return true;
 }

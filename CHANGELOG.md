@@ -74,6 +74,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `ObjectItem` gets its own `kObjectNameLength` (8, unchanged).
 
 ### Fixed
+- `canBeDigipeated()` ignored a path-builder overflow: when inserting our
+  callsign made the rewritten path exceed `kPathLength`, it was truncated
+  and the function still returned true. It now returns false and leaves
+  `path` untouched.
 - `lastDigipeater()` returned the wrong station when hops follow the last
   `*`: "F1AAA,F1BBB*,WIDE2-1" gave "F1AAA,F1BBB" / 1 instead of "F1BBB" / 2.
   It now looks for the comma before the last `*`, not the last one overall.
