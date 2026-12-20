@@ -210,6 +210,18 @@ void testMessageAndAck() {
     std::strcpy(ackMsg.ackToReject, "016");
     aprs::encodeMessage("N0CALL-9", "APRS", nullptr, ackMsg, out, sizeof out);
     checkStr(out, "N0CALL-9>APRS::NOCALL-4 :rej016", "REJ is a pure packet");
+
+    // APRS101 ch.14: the message number is 1 to 5 characters.
+    aprs::PacketLite lite5;
+    aprs::Message rx5;
+    aprs::decode("F4ABC>APRS::F4ME     :hello{12345", lite5);
+    aprs::decodeMessage(lite5, rx5);
+    checkStr(rx5.ackToConfirm, "12345", "5-character message number kept");
+    aprs::Message reply5;
+    std::strcpy(reply5.destination, "F4ABC");
+    std::strcpy(reply5.ackToConfirm, rx5.ackToConfirm);
+    aprs::encodeMessage("F4ME", "APRS", nullptr, reply5, out, sizeof out);
+    checkStr(out, "F4ME>APRS::F4ABC    :ack12345", "ACK echoes the 5-character number");
 }
 
 void testTelemetry() {

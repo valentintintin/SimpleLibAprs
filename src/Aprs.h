@@ -60,7 +60,7 @@ constexpr size_t kTelemetryProjectNameLength = 24;
 /// Maximum length of a message body.
 constexpr size_t kMessageLength = 200;
 /// Length of an APRS message acknowledgement identifier.
-constexpr size_t kAckMessageLength = 4;
+constexpr size_t kAckMessageLength = 5;
 /// Maximum length of a query type keyword, e.g. "APRSD", "IGATE", "WX".
 constexpr size_t kQueryTypeLength = 8;
 

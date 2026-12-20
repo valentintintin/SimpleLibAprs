@@ -71,6 +71,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `ObjectItem` gets its own `kObjectNameLength` (8, unchanged).
 
 ### Fixed
+- `kAckMessageLength` is now 5 (APRS101 ch.14: message numbers are 1 to 5
+  characters). With 4, a message "{12345" was acknowledged as "ack1234", so
+  the sender never recognised its number and retransmitted.
 - Compressed altitude (`altitudeInComment = false`) with an altitude below 1 ft
   no longer computes `log()` of a non-positive value (undefined behaviour);
   the `cs` bytes carry course/speed instead.
