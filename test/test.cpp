@@ -288,6 +288,10 @@ void testObjectAndItem() {
 
     aprs::encodeObjectItem("F4HVV-15", "APRS", nullptr, aprs::PacketType::Item, item, position, nullptr, out, sizeof out);
     checkContains(out, ")OBJITM!", "Item: variable name, '!' live");
+
+    std::strcpy(item.name, "NINECHARS");
+    aprs::encodeObjectItem("F4HVV-15", "APRS", nullptr, aprs::PacketType::Object, item, position, nullptr, out, sizeof out);
+    checkContains(out, ";NINECHARS*123456h", "Object: 9-char name kept whole");
 }
 
 void testStatusAndRaw() {
@@ -730,6 +734,17 @@ void testDecodeQuery() {
     checkStr(q.destination, "F4HVV-9", "directed: addressee (trimmed)");
     checkStr(q.type, "APRSD", "directed: query type");
     checkStr(q.argument, "", "directed: no argument");
+
+    // Directed query without closing '?': the callsign of the heard station follows the type.
+    aprs::decode("N0CALL>APRS::F4HVV-9  :?APRSH N0QBF   ", lite);
+    checkBool(aprs::decodeQuery(lite, q), "directed APRSH: decode ok");
+    checkStr(q.type, "APRSH", "directed APRSH: query type");
+    checkStr(q.argument, "N0QBF", "directed APRSH: heard callsign");
+
+    aprs::decode("N0CALL>APRS::F4HVV-9  :?APRST", lite);
+    checkBool(aprs::decodeQuery(lite, q), "directed APRST: decode ok");
+    checkStr(q.type, "APRST", "directed APRST: query type");
+    checkStr(q.argument, "", "directed APRST: no argument");
 
     // A plain message containing '?' must NOT be misclassified as a query.
     aprs::decode("N0CALL>APRS::F4HVV-9  :are you there?", lite);

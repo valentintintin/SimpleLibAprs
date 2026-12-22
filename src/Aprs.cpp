@@ -2153,12 +2153,19 @@ bool decodeQuery(const PacketLite& in, Query& out) {
 
     const char* closing = strchr(body, '?');
     const char* typeEnd = (closing != nullptr) ? closing : body + strlen(body);
-    copyN(out.type, body, (size_t) (typeEnd - body), sizeof out.type);
-
-    if (closing != nullptr) {
-        copyN(out.argument, closing + 1, kMessageLength, sizeof out.argument);
-        trim(out.argument);
+    const char* argument = (closing != nullptr) ? closing + 1 : typeEnd;
+    if (closing == nullptr) {
+        // Directed query without closing '?' (APRS101 ch.15): "?APRSH N0QBF", the type
+        // ends at the first space and the heard station's callsign follows.
+        const char* space = strchr(body, ' ');
+        if (space != nullptr) {
+            typeEnd = space;
+            argument = space + 1;
+        }
     }
+    copyN(out.type, body, (size_t) (typeEnd - body), sizeof out.type);
+    copyN(out.argument, argument, kMessageLength, sizeof out.argument);
+    trim(out.argument);
 
     return true;
 }

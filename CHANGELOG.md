@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- Object names may be 9 characters (APRS101 ch.11): `kObjectNameLength` 8 -> 9.
+- `decodeQuery`: a directed query without closing `?` (`?APRSH N0QBF`) now yields
+  type `APRSH` and argument `N0QBF` instead of a truncated type.
+
 ### Added
 - `aprs::decode(raw, out, unwrapThirdParty = true)`: pass `false` to keep a
   third-party (`}`) frame wrapped, so a digipeater can decide on the OUTER

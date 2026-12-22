@@ -51,8 +51,8 @@ constexpr size_t kMaxTelemetryBoolean = 8;
 /// Maximum length of a telemetry channel name. 13 names + "PARM." + commas must
 /// fit the 197-byte message limit: 13 * 12 + 17 = 173.
 constexpr size_t kTelemetryNameLength = 12;
-/// Maximum length of an object / item name (APRS101 ch.11 allows 9; kept at the historical 8).
-constexpr size_t kObjectNameLength = 8;
+/// Maximum length of an object name (APRS101 ch.11: 9 characters; an item name is 3 to 9).
+constexpr size_t kObjectNameLength = 9;
 /// Maximum length of a telemetry channel unit.
 constexpr size_t kTelemetryUnitLength = 8;
 /// Maximum length of a telemetry project name.
